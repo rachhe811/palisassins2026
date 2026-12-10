@@ -32,6 +32,7 @@ button.main{background:var(--red);border-color:var(--red);color:var(--on)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mute)}
+textarea{width:100%;font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}
 </style>
 </head>
 <body>
@@ -60,10 +61,13 @@ const store={get(){try{return JSON.parse(localStorage.getItem("palisassins"))}ca
  set(v){mem.me=v;try{v?localStorage.setItem("palisassins",JSON.stringify(v)):localStorage.removeItem("palisassins")}catch(e){}}};
 const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 const ref=room=>doc(db,"games",room);
+const taskLines=text=>text.split("\n").map(x=>x.replace(/^\s*(\d+[.)]|[-*•])\s+/,"").trim()).filter(Boolean);
+const draft={get(){try{return localStorage.getItem("palisassins-tasks")??mem.tasks}catch(e){return mem.tasks}},
+ set(v){mem.tasks=v;try{localStorage.setItem("palisassins-tasks",v)}catch(e){}}};
 function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function newGame(){const ring=shuffle(PLAYERS);let pool=[];const players={};
- ring.forEach((n,i)=>{if(!pool.length)pool=shuffle(TASKS);players[n]={target:ring[(i+1)%ring.length],task:pool.pop(),direct:0,adopted:0,by:null,last:null}});
+function newGame(tasks){const ring=shuffle(PLAYERS),pool=shuffle(tasks);const players={};
+ ring.forEach((n,i)=>{players[n]={target:ring[(i+1)%ring.length],task:pool.pop(),direct:0,adopted:0,by:null,last:null}});
  return{players}}
 
 let game=null,stop=null,tab="me",mode="",shown=false,busy=false;
@@ -93,16 +97,24 @@ function joinScreen(v){
  room.oninput=()=>mem.room=room.value;
  const name=el("select",{id:"name"},el("option",{value:"",textContent:"Choose your name"}),...[...PLAYERS].sort().map(p=>el("option",{value:p,textContent:p,selected:p===mem.name})));
  name.onchange=()=>mem.name=name.value;
- const enter=async create=>{const r=clean(room.value),n=name.value;
+ const enter=async(create,tasks)=>{const r=clean(room.value),n=name.value;
   if(!r){say("Enter a room code.");return}if(!n){say("Choose your name.");return}
   if(busy)return;busy=true;say("");
   try{const ok=await runTransaction(db,async tx=>{const s=await tx.get(ref(r));
-     if(create){if(s.exists())return false;tx.set(ref(r),newGame());return true}return s.exists()&&!!s.data().players[n]});
+     if(create){if(s.exists())return false;tx.set(ref(r),newGame(tasks));return true}return s.exists()&&!!s.data().players[n]});
    if(ok){store.set({room:r,name:n});shown=false;mode="";watch()}
    else say(create?"That room code is taken. Join it, or pick a new code.":"No game with that code yet. Check the spelling.")}
   catch(e){trouble(e)}busy=false;render()};
- v.append(el("section",{},el("label",{},"Room code",room),el("label",{},"Your name",name),btn("Join game",()=>enter(false),true),
-  btn(mode==="create"?"Tap again to draw everyone's targets":"Start a new game with this code",()=>{if(mode!=="create")return go("create");mode="";enter(true)})));
+ const fields=[el("label",{},"Room code",room),el("label",{},"Your name",name)];
+ if(mode!=="create"){v.append(el("section",{},...fields,btn("Join game",()=>enter(false),true),btn("Start a new game",()=>go("create"))));return}
+ const box=el("textarea",{id:"tasks",rows:12,value:draft.get()??TASKS.join("\n")});
+ const count=el("p",{className:"mute"});
+ const update=()=>{count.textContent=taskLines(box.value).length+" tasks for "+PLAYERS.length+" players"};
+ box.oninput=()=>{draft.set(box.value);update()};update();
+ v.append(el("section",{},...fields,el("label",{},"Tasks, one per line",box),count,
+  btn("Create game",()=>{const tasks=taskLines(box.value);
+   if(tasks.length<PLAYERS.length){say("Add at least "+PLAYERS.length+" tasks, one for each player.");return}
+   enter(true,tasks)},true),btn("Back",()=>go(""))));
 }
 function board(v){
  const rows=Object.entries(game.players).sort(([a,x],[b,y])=>(y.direct+y.adopted)-(x.direct+x.adopted)||y.direct-x.direct||a.localeCompare(b));
