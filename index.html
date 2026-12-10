@@ -53,7 +53,6 @@ const db=getFirestore(initializeApp({
  messagingSenderId:"113173639899",
  appId:"1:113173639899:web:71b3d46837e13ebdbb12fe"}));
 const PLAYERS=["Andy", "Audrey", "Bikramjit", "Bonnie", "Brian", "Caleb", "Charles", "Florence", "Geneva", "Hamlin", "Ike", "Jodie", "Jonathan", "Chloe", "Justin", "Kelvin", "Marc", "Nicole", "Rachel", "Ryan", "Will"];
-const TASKS=["Get them to stand back to back with you to compare height", "Get them to shake your hand", "Get them to take a picture with you (not a selfie, someone else has to take it)", "Get them to unlock their phone for you", "Get them to say “I don’t know”", "Get them to touch their toes/try to touch their toes", "Get them to open a drink for you (not just drink from their open drink, they have to do it for you)", "Get them to throw something at you", "Get them to send a reel/tiktok/video to you", "Get them to applaud (not just clap once)", "Get them to rub their own belly", "Get them to fully lie down on the ground (either face up or down is okay)", "Get them to send you their uber/lyft referral code", "Get them to count to 10", "Get them to hold 4 of your things at once", "Get them to speak a full sentence in another language", "Get them to send you an email", "Get them to feed you something", "Get them to tell you their mom and dad’s names", "Get them to stand on a chair/couch", "Get them to tell you their phone number", "Get them to pick up something you dropped", "Get them to play a song for you on their music app", "Get them to tell you what “FYI” stands for", "Hold up bunny ears behind them in a picture", "Get them to do scubaaaaaa", "Hold/Touch their hand for 3 seconds", "Get them to boo at somebody", "Hit them with a big ahh snowball", "Take a group shot with them and Rachel and Justin", "Get them to say “I’m a dirty girl scout”", "Get them to drink in SLEVENS", "Sit next to them on the lift chair 2 times", "Cage them in rage cage", "Get them to say “Ho ho ho”", "Give a Christmas toast for a group shot and shout them out in your speech", "Spray them with snow via hockey stop or snowboard equivalent", "Get them to skip around the airbnb", "Get them to dap up one of the girls", "Get them to bring you something to eat or drink 2 times", "Get them to swap helmets with you", "Sing a Christmas song together", "Get them to say “Rudolph the red nosed reindeer”", "Compare hand sizes", "Get them to give a compliment to one of the guys", "Wear something that belongs to them for 10 minutes without them realizing (recruit someone to verify)", "Get them to say “Robert Pattinson”"];
 
 const $=id=>document.getElementById(id);
 const mem={};
@@ -62,8 +61,7 @@ const store={get(){try{return JSON.parse(localStorage.getItem("palisassins"))}ca
 const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 const ref=room=>doc(db,"games",room);
 const taskLines=text=>text.split("\n").map(x=>x.replace(/^\s*(\d+[.)]|[-*•])\s+/,"").trim()).filter(Boolean);
-const draft={get(){try{return localStorage.getItem("palisassins-tasks")??mem.tasks}catch(e){return mem.tasks}},
- set(v){mem.tasks=v;try{localStorage.setItem("palisassins-tasks",v)}catch(e){}}};
+
 function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function newGame(tasks){const ring=shuffle(PLAYERS),pool=shuffle(tasks);const players={};
@@ -107,10 +105,10 @@ function joinScreen(v){
   catch(e){trouble(e)}busy=false;render()};
  const fields=[el("label",{},"Room code",room),el("label",{},"Your name",name)];
  if(mode!=="create"){v.append(el("section",{},...fields,btn("Join game",()=>enter(false),true),btn("Start a new game",()=>go("create"))));return}
- const box=el("textarea",{id:"tasks",rows:12,value:draft.get()??TASKS.join("\n")});
+ const box=el("textarea",{id:"tasks",rows:12,value:mem.tasks||"",placeholder:"One task per line, for example:\nGet them to do a cartwheel\nGet them to whistle a tune\nGet them to guess your favorite color"});
  const count=el("p",{className:"mute"});
  const update=()=>{count.textContent=taskLines(box.value).length+" tasks for "+PLAYERS.length+" players"};
- box.oninput=()=>{draft.set(box.value);update()};update();
+ box.oninput=()=>{mem.tasks=box.value;update()};update();
  v.append(el("section",{},...fields,el("label",{},"Tasks, one per line",box),count,
   btn("Create game",()=>{const tasks=taskLines(box.value);
    if(tasks.length<PLAYERS.length){say("Add at least "+PLAYERS.length+" tasks, one for each player.");return}
