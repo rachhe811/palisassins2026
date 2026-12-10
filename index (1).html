@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palisassins 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* night-mission cards: one column, one red accent, target name is the loudest thing */
+:root{--bg:#eef0f4;--card:#fff;--ink:#161a26;--mute:#5a6072;--line:#d3d7e0;--red:#c8102e;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10131c;--card:#1a1f2c;--ink:#eef0f6;--mute:#a0a7ba;--line:#30374a;--red:#ff4d63;--on:#14060a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10131c;--card:#1a1f2c;--ink:#eef0f6;--mute:#a0a7ba;--line:#30374a;--red:#ff4d63;--on:#14060a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font:400 40px/1.05 Anton,Impact,sans-serif;text-transform:uppercase;margin:0;text-wrap:balance}
+h2{font:400 22px/1.2 Anton,Impact,sans-serif;margin:0}
+p{margin:0}.mute{color:var(--mute);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+label{font-weight:600;display:flex;flex-direction:column;gap:6px}
+input,select{width:100%;font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+button{font:600 16px "Work Sans",system-ui,sans-serif;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 14px;cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:var(--on)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.target{font:400 48px/1.05 Anton,Impact,sans-serif;color:var(--red);overflow-wrap:anywhere}
+.task{font-size:20px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.err{color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Palisassins 2026</h1>
+<div class="tabs"><button id="tabMe" aria-pressed="true">My mission</button><button id="tabBoard" aria-pressed="false">Leaderboard</button></div>
+<p class="err" id="status" role="alert"></p>
+<div id="view" style="display:flex;flex-direction:column;gap:16px"></div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import {getFirestore,doc,onSnapshot,runTransaction} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+const db=getFirestore(initializeApp({
+ apiKey:"AIzaSyB6vC69jlZ2-sGv2m4H12Mrxr84ZLT7OM8",
+ authDomain:"palisassins-2026.firebaseapp.com",
+ projectId:"palisassins-2026",
+ storageBucket:"palisassins-2026.firebasestorage.app",
+ messagingSenderId:"113173639899",
+ appId:"1:113173639899:web:71b3d46837e13ebdbb12fe"}));
+const PLAYERS=["Andy", "Audrey", "Bikramjit", "Bonnie", "Brian", "Caleb", "Charles", "Florence", "Geneva", "Hamlin", "Ike", "Jodie", "Jonathan", "Chloe", "Justin", "Kelvin", "Marc", "Nicole", "Rachel", "Ryan", "Will"];
+const TASKS=["Get them to stand back to back with you to compare height", "Get them to shake your hand", "Get them to take a picture with you (not a selfie, someone else has to take it)", "Get them to unlock their phone for you", "Get them to say “I don’t know”", "Get them to touch their toes/try to touch their toes", "Get them to open a drink for you (not just drink from their open drink, they have to do it for you)", "Get them to throw something at you", "Get them to send a reel/tiktok/video to you", "Get them to applaud (not just clap once)", "Get them to rub their own belly", "Get them to fully lie down on the ground (either face up or down is okay)", "Get them to send you their uber/lyft referral code", "Get them to count to 10", "Get them to hold 4 of your things at once", "Get them to speak a full sentence in another language", "Get them to send you an email", "Get them to feed you something", "Get them to tell you their mom and dad’s names", "Get them to stand on a chair/couch", "Get them to tell you their phone number", "Get them to pick up something you dropped", "Get them to play a song for you on their music app", "Get them to tell you what “FYI” stands for", "Hold up bunny ears behind them in a picture", "Get them to do scubaaaaaa", "Hold/Touch their hand for 3 seconds", "Get them to boo at somebody", "Hit them with a big ahh snowball", "Take a group shot with them and Rachel and Justin", "Get them to say “I’m a dirty girl scout”", "Get them to drink in SLEVENS", "Sit next to them on the lift chair 2 times", "Cage them in rage cage", "Get them to say “Ho ho ho”", "Give a Christmas toast for a group shot and shout them out in your speech", "Spray them with snow via hockey stop or snowboard equivalent", "Get them to skip around the airbnb", "Get them to dap up one of the girls", "Get them to bring you something to eat or drink 2 times", "Get them to swap helmets with you", "Sing a Christmas song together", "Get them to say “Rudolph the red nosed reindeer”", "Compare hand sizes", "Get them to give a compliment to one of the guys", "Wear something that belongs to them for 10 minutes without them realizing (recruit someone to verify)", "Get them to say “Robert Pattinson”"];
+
+const $=id=>document.getElementById(id);
+const mem={};
+const store={get(){try{return JSON.parse(localStorage.getItem("palisassins"))}catch(e){return mem.me||null}},
+ set(v){mem.me=v;try{v?localStorage.setItem("palisassins",JSON.stringify(v)):localStorage.removeItem("palisassins")}catch(e){}}};
+const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
+const ref=room=>doc(db,"games",room);
+function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){const ring=shuffle(PLAYERS);let pool=[];const players={};
+ ring.forEach((n,i)=>{if(!pool.length)pool=shuffle(TASKS);players[n]={target:ring[(i+1)%ring.length],task:pool.pop(),direct:0,adopted:0,by:null,last:null}});
+ return{players}}
+
+let game=null,stop=null,tab="me",mode="",shown=false,busy=false;
+const say=t=>$("status").textContent=t;
+const trouble=e=>{console.error(e);say(e.code==="permission-denied"?"The database is blocking this. The organizer needs to publish the access rules.":"Couldn't reach the game. Check your connection and try again.")};
+function watch(){const me=store.get();if(stop)stop();stop=null;game=null;
+ if(me)stop=onSnapshot(ref(me.room),s=>{game=s.exists()?s.data():false;render()},trouble)}
+// Every change goes through a transaction, so two phones can't overwrite each other.
+async function act(fn){if(busy)return;busy=true;say("");
+ try{const me=store.get();await runTransaction(db,async tx=>{const s=await tx.get(ref(me.room));const players=structuredClone(s.data().players);
+   if(fn(players,me.name)!==false)tx.update(ref(me.room),{players})});mode="";shown=false}
+ catch(e){trouble(e)}busy=false;render()}
+const eliminate=expected=>act((p,n)=>{const me=p[n],v=p[expected];
+ if(me.by||me.target!==expected||v.by){say("The game changed before that went through. Check your screen.");return false}
+ me.last={name:expected,task:me.task,gained:v.direct+v.adopted};
+ me.target=v.target;me.task=v.task;me.direct+=1;me.adopted+=me.last.gained;v.by=n});
+const undo=()=>act((p,n)=>{const me=p[n],l=me.last;if(me.by||!l)return false;
+ p[l.name].by=null;me.target=l.name;me.task=l.task;me.direct-=1;me.adopted-=l.gained;me.last=null});
+
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function btn(text,fn,main){return el("button",{type:"button",textContent:text,onclick:fn,className:main?"main":""})}
+function go(m){mode=m;say("");render()}
+const tally=p=>p.direct+" eliminated, "+p.adopted+" adopted, "+(p.direct+p.adopted)+" total";
+
+function joinScreen(v){
+ const room=el("input",{id:"room",autocomplete:"off",value:mem.room||""});
+ room.oninput=()=>mem.room=room.value;
+ const name=el("select",{id:"name"},el("option",{value:"",textContent:"Choose your name"}),...[...PLAYERS].sort().map(p=>el("option",{value:p,textContent:p,selected:p===mem.name})));
+ name.onchange=()=>mem.name=name.value;
+ const enter=async create=>{const r=clean(room.value),n=name.value;
+  if(!r){say("Enter a room code.");return}if(!n){say("Choose your name.");return}
+  if(busy)return;busy=true;say("");
+  try{const ok=await runTransaction(db,async tx=>{const s=await tx.get(ref(r));
+     if(create){if(s.exists())return false;tx.set(ref(r),newGame());return true}return s.exists()&&!!s.data().players[n]});
+   if(ok){store.set({room:r,name:n});shown=false;mode="";watch()}
+   else say(create?"That room code is taken. Join it, or pick a new code.":"No game with that code yet. Check the spelling.")}
+  catch(e){trouble(e)}busy=false;render()};
+ v.append(el("section",{},el("label",{},"Room code",room),el("label",{},"Your name",name),btn("Join game",()=>enter(false),true),
+  btn(mode==="create"?"Tap again to draw everyone's targets":"Start a new game with this code",()=>{if(mode!=="create")return go("create");mode="";enter(true)})));
+}
+function board(v){
+ const rows=Object.entries(game.players).sort(([a,x],[b,y])=>(y.direct+y.adopted)-(x.direct+x.adopted)||y.direct-x.direct||a.localeCompare(b));
+ const t=el("table",{},el("tr",{},...["Player","Got","Adopted","Total"].map(h=>el("th",{textContent:h}))));
+ rows.forEach(([n,p])=>t.append(el("tr",{},el("td",{textContent:n+(p.by?" (out)":"")}),...[p.direct,p.adopted,p.direct+p.adopted].map(x=>el("td",{textContent:x})))));
+ v.append(el("section",{},el("h2",{textContent:rows.filter(([,p])=>!p.by).length+" still in"}),t));
+}
+function mission(v,name){
+ const me=game.players[name];
+ const undoButton=()=>me.last?[btn("Undo: I didn't get "+me.last.name,undo)]:[];
+ if(me.by){v.append(el("section",{},el("div",{className:"target",textContent:"You're out"}),el("p",{textContent:me.by+" got you. Your final score:"}),el("p",{className:"task",textContent:tally(me)})));return}
+ if(me.target===name){v.append(el("section",{},el("div",{className:"target",textContent:"You win"}),el("p",{textContent:name+", you're the last assassin standing."}),el("p",{className:"task",textContent:tally(me)}),...undoButton()));return}
+ const s=el("section",{},el("p",{textContent:name}));
+ if(!shown)s.append(el("p",{className:"mute",textContent:"Make sure nobody is looking."}),btn("Show my target",()=>{shown=true;render()},true));
+ else s.append(el("p",{className:"mute",textContent:"Your target"}),el("div",{className:"target",textContent:me.target}),el("p",{className:"mute",textContent:"Your task"}),el("p",{className:"task",textContent:me.task}),btn("Hide",()=>{shown=false;go("")}));
+ s.append(el("p",{className:"mute",textContent:tally(me)}));v.append(s);
+ const a=el("section");
+ if(mode==="got"){const target=me.target;a.append(el("h2",{textContent:"Did you eliminate "+target+"?"}),btn("Yes, I got them",()=>eliminate(target),true),btn("No, go back",()=>go("")))}
+ else a.append(btn("I got my target",()=>go("got"),true),...undoButton());
+ v.append(a);
+}
+function render(){
+ const v=$("view"),me=store.get();v.replaceChildren();
+ $("tabMe").setAttribute("aria-pressed",tab==="me");$("tabBoard").setAttribute("aria-pressed",tab==="board");
+ if(!me){tab==="board"?v.append(el("p",{textContent:"Join a game to see its leaderboard."})):joinScreen(v);return}
+ const leave=btn(mode==="leave"?"Tap again to switch":"Switch game or name",()=>{if(mode!=="leave")return go("leave");store.set(null);mode="";watch();render()});
+ if(game&&game.players[me.name])tab==="board"?board(v):mission(v,me.name);
+ else v.append(el("p",{textContent:game===null?"Loading the game...":"That game wasn't found."}));
+ v.append(leave);
+}
+$("tabMe").onclick=()=>{tab="me";shown=false;go("")};
+$("tabBoard").onclick=()=>{tab="board";shown=false;go("")};
+watch();render();
+</script>
+</body>
+</html>
